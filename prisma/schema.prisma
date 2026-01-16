@@ -1,0 +1,58 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Question {
+  id           String   @id
+  domain       String
+  text         String
+  weight       Int      // 1-3
+  impact       Int      // 1-5
+  evidenceHint String
+  order        Int
+  answers      Answer[]
+
+  @@index([domain])
+  @@index([order])
+}
+
+model Assessment {
+  id              String   @id @default(cuid())
+  companyName     String
+  industry        String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  completedAt     DateTime?
+
+  // Stored computed scores as JSON
+  domainScores    String?  // JSON: { domain: score }
+  overallScore    Float?
+
+  answers         Answer[]
+
+  @@index([createdAt])
+}
+
+model Answer {
+  id           String     @id @default(cuid())
+  assessmentId String
+  questionId   String
+  value        Int        // 0-4 maturity level
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  question     Question   @relation(fields: [questionId], references: [id])
+
+  @@unique([assessmentId, questionId])
+  @@index([assessmentId])
+  @@index([questionId])
+}
